@@ -57,6 +57,20 @@ struct FetchTests {
     #expect(record == Record(id: 2))
   }
 
+  @Test @MainActor func loadFetchesOffMainThread() async {
+    struct Request: FetchKeyRequest {
+      func fetch(_ db: Database) throws -> Int {
+        #expect(!Thread.isMainThread)
+        return try Record.fetchCount(db)
+      }
+    }
+
+    @Fetch var count = 0
+    await withKnownIssue {
+      try await $count.load(Request())
+    }
+  }
+
   @Test func fetchOneOptional_SQL() async throws {
     @FetchOne(#sql("SELECT * FROM records LIMIT 1")) var record: Record?
     #expect(record == Record(id: 1))
